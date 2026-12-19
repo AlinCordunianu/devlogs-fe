@@ -42,7 +42,9 @@ function AdminShell({ children }: { children: ReactNode }) {
     ? "Users"
     : pathname.startsWith("/admin/posts")
       ? "Posts"
-      : "Overview";
+      : pathname.startsWith("/admin/media")
+        ? "Media"
+        : "Overview";
   const detail = pathname.endsWith("/new")
     ? "New article"
     : pathname.endsWith("/edit")

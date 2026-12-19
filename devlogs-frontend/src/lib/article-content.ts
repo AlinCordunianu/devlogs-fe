@@ -7,6 +7,33 @@ export function isRichArticle(content: string): boolean {
   return content.startsWith(ARTICLE_HTML_PREFIX);
 }
 
+const MEDIA_ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+/** Where an admin can view an uploaded file, published or not. */
+export function mediaPreviewUrl(mediaId: string): string {
+  const api = process.env.NEXT_PUBLIC_API_URL ?? "";
+  return `${api}/api/admin/media/${encodeURIComponent(mediaId)}/content`;
+}
+
+/** Sanitized HTML for the admin preview, with media loaded through the API. */
+export function previewArticleHtml(html: string): string {
+  const throughApi = (
+    tagName: string,
+    attributes: Record<string, string>,
+  ) => ({
+    tagName,
+    attribs: {
+      ...attributes,
+      src: mediaPreviewUrl(attributes["data-media-id"]),
+    },
+  });
+  return sanitizeHtml(sanitizeArticleHtml(html), {
+    allowedTags: false,
+    allowedAttributes: false,
+    transformTags: { img: throughApi, video: throughApi },
+  });
+}
+
 export function sanitizeArticleHtml(html: string): string {
   return sanitizeHtml(html, {
     allowedTags: [
@@ -27,15 +54,32 @@ export function sanitizeArticleHtml(html: string): string {
       "a",
       "br",
       "hr",
+      "img",
+      "video",
     ],
     allowedAttributes: {
       a: ["href", "title", "target", "rel"],
       code: ["class"],
       ol: ["start"],
+      img: ["src", "alt", "width", "height", "data-media-id"],
+      video: [
+        "src",
+        "title",
+        "width",
+        "height",
+        "controls",
+        "preload",
+        "data-media-id",
+      ],
     },
     allowedClasses: { code: ["language-*"] },
     allowedSchemes: ["http", "https", "mailto"],
+    allowedSchemesByTag: { img: ["http", "https"], video: ["http", "https"] },
     allowProtocolRelative: false,
+    // Only uploaded files are allowed.
+    exclusiveFilter: ({ tag, attribs }) =>
+      (tag === "img" || tag === "video") &&
+      !MEDIA_ID.test(attribs["data-media-id"] ?? ""),
     transformTags: {
       a: (_tagName, attributes) => ({
         tagName: "a",

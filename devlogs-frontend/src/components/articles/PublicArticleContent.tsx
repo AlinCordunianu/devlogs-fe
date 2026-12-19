@@ -9,6 +9,7 @@ import {
   type ContentsEntry,
 } from "@/lib/public-article";
 import { PublicCodeBlock } from "./PublicCodeBlock";
+import { ArticleVideoPlayer } from "./ArticleVideoPlayer";
 import "./public-article.css";
 
 function dimension(value: string | undefined): number | undefined {
@@ -68,17 +69,16 @@ function renderNode(node: AnyNode, index: number): ReactNode {
   }
   if (node.name === "video")
     return (
-      <video
+      <ArticleVideoPlayer
         key={index}
-        controls
-        playsInline
-        preload="none"
+        width={dimension(attrs.width)}
+        height={dimension(attrs.height)}
+        title={attrs.title || undefined}
         src={publicMediaUrl(attrs.src)}
         poster={publicMediaUrl(attrs.poster)}
       >
         {children}
-        <p>Your browser does not support this video.</p>
-      </video>
+      </ArticleVideoPlayer>
     );
   if (node.name === "source") {
     const src = publicMediaUrl(attrs.src);

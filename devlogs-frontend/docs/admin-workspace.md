@@ -46,7 +46,9 @@ The editor supports paragraphs, H1-H3, bold, italic, inline code, lists, quotes,
 
 Marked HTML is sanitized on editor load, serialization, and rendering with an explicit tag/attribute/scheme allowlist. Scripts, event handlers, images, styles, and unsafe URL schemes are removed. External links receive `noopener noreferrer`. Syntax highlighting decorations are not stored, only code text and its language. Do not render raw API content with `dangerouslySetInnerHTML`; use `ArticleContent`. Existing unmarked HTML-looking strings are not guessed or executed.
 
-Navigation links and Cancel warn about unsaved changes; document unload uses the browser's built-in prompt. Same-document browser history navigation is guarded where the Navigation API supports cancellation. Browsers without that API retain link/Cancel/unload warnings, but same-document Back/Forward guarding is a remaining cross-browser limitation. There is no autosave or image upload.
+Navigation links and Cancel warn about unsaved changes; document unload uses the browser's built-in prompt. Same-document browser history navigation is guarded where the Navigation API supports cancellation. Browsers without that API retain link/Cancel/unload warnings, but same-document Back/Forward guarding is a remaining cross-browser limitation. There is no autosave.
+
+Images and videos are uploaded from the editor straight to the R2 staging bucket through a presigned URL. Images (JPEG, PNG, WebP, 5 MB) are re-encoded in the browser to remove metadata; videos (MP4 or WebM, 200 MB) are uploaded unchanged and checked by the API with ffprobe. The saved HTML holds the future public address and a `data-media-id`; the editor and preview load the file through `/api/admin/media/{id}/content`. The toolbar buttons open a picker of published media, with an option to upload a new file. `/admin/media` lists the same published media. Publishing an article copies its files to the public bucket.
 
 ## Verification
 

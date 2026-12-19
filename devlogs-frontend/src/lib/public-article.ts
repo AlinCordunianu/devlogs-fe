@@ -74,7 +74,7 @@ export function sanitizedPublicHtml(html: string): string {
       code: ["class"],
       ol: ["start"],
       img: ["src", "alt", "width", "height"],
-      video: ["src", "poster"],
+      video: ["src", "poster", "title", "width", "height"],
       source: ["src", "type"],
     },
     allowedClasses: { code: ["language-*"] },
@@ -96,6 +96,9 @@ export function sanitizedPublicHtml(html: string): string {
         attribs: {
           src: publicMediaUrl(attrs.src) ?? "",
           poster: publicMediaUrl(attrs.poster) ?? "",
+          title: attrs.title ?? "",
+          width: attrs.width ?? "",
+          height: attrs.height ?? "",
         },
       }),
       source: (_tag, attrs) => ({

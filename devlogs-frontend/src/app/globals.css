@@ -97,6 +97,20 @@
 .article-content h3 {
   font-size: 1.2rem;
 }
+.article-content img {
+  border-radius: 0.5rem;
+  margin-inline: auto;
+}
+.article-content video {
+  border-radius: 0.5rem;
+  margin-inline: auto;
+  max-width: 100%;
+  height: auto;
+}
+.article-content video.ProseMirror-selectednode,
+.article-content img.ProseMirror-selectednode {
+  outline: 2px solid var(--ring);
+}
 .article-content ul,
 .article-content ol {
   padding-left: 1.6em;

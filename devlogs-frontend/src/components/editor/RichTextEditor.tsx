@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
+import { NodeSelection } from "@tiptap/pm/state";
 import CodeBlockLowlight from "@tiptap/extension-code-block-lowlight";
 import { createLowlight } from "lowlight";
 import javascript from "highlight.js/lib/languages/javascript";
@@ -25,6 +26,8 @@ import {
   Redo2,
   Link as LinkIcon,
   Unlink,
+  ImagePlus,
+  Video,
 } from "lucide-react";
 import { editorDocument } from "@/lib/article-content";
 import { Button } from "@/components/ui/button";
@@ -37,6 +40,11 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
+import { ArticleImage } from "./ArticleImage";
+import { ArticleVideo } from "./ArticleVideo";
+import MediaUploadDialog from "./MediaUploadDialog";
+import MediaPickerDialog from "./MediaPickerDialog";
+import type { MediaKind } from "@/services/media";
 
 const languages = {
   javascript,
@@ -65,6 +73,11 @@ export default function RichTextEditor({
 }: Props) {
   const baseline = useRef("");
   const [linkOpen, setLinkOpen] = useState(false);
+  const [mediaDialog, setMediaDialog] = useState<"library" | "upload" | null>(
+    null,
+  );
+  // Kept apart from the step, so a closing dialog does not change its wording.
+  const [mediaKind, setMediaKind] = useState<MediaKind>("image");
   const [href, setHref] = useState("");
   const [linkError, setLinkError] = useState("");
   const editor = useEditor({
@@ -76,6 +89,8 @@ export default function RichTextEditor({
         link: { openOnClick: false, protocols: ["http", "https", "mailto"] },
       }),
       CodeBlockLowlight.configure({ lowlight, defaultLanguage: "plaintext" }),
+      ArticleImage,
+      ArticleVideo,
     ],
     content: editorDocument(initialContent),
     editable: !disabled,
@@ -92,12 +107,19 @@ export default function RichTextEditor({
       baseline.current = editor.getHTML();
       onReady();
     },
-    onUpdate: ({ editor }) =>
+    onUpdate: ({ editor }) => {
+      // An article made of images or videos only is not empty.
+      let hasMedia = false;
+      editor.state.doc.descendants((node) => {
+        if ([ArticleImage.name, ArticleVideo.name].includes(node.type.name))
+          hasMedia = true;
+      });
       onChange(
         editor.getHTML(),
-        !editor.getText().trim(),
+        !editor.getText().trim() && !hasMedia,
         editor.getHTML() === baseline.current,
-      ),
+      );
+    },
   });
   // Subscribe to transaction state so active toolbar buttons track selection.
   const state = useEditorState({
@@ -174,6 +196,32 @@ export default function RichTextEditor({
       action: () => editor.chain().focus().toggleCodeBlock().run(),
     },
   ];
+  const openMedia = (kind: MediaKind) => {
+    setMediaKind(kind);
+    setMediaDialog("library");
+  };
+  const insertMedia = (
+    media: {
+      id: string;
+      url: string;
+      width: number | null;
+      height: number | null;
+    },
+    alt: string,
+  ) => {
+    const { id, url, width, height } = media;
+    const attrs = { src: url, width, height, mediaId: id };
+    const node =
+      mediaKind === "image"
+        ? { type: ArticleImage.name, attrs: { ...attrs, alt } }
+        : { type: ArticleVideo.name, attrs: { ...attrs, title: alt } };
+    const { selection } = editor.state;
+    const chain = editor.chain().focus();
+    // Selected media is kept: the new one goes after it instead of over it.
+    if (selection instanceof NodeSelection)
+      chain.insertContentAt(selection.to, node).run();
+    else chain.insertContent(node).run();
+  };
   const setLink = () => {
     const value = href.trim();
     if (!/^(https?:\/\/|mailto:|\/(?!\/)|#)/i.test(value)) {
@@ -265,6 +313,28 @@ export default function RichTextEditor({
             <Unlink />
           </Button>
         )}
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Insert image"
+          title="Insert image"
+          disabled={disabled}
+          onClick={() => openMedia("image")}
+        >
+          <ImagePlus />
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Insert video"
+          title="Insert video"
+          disabled={disabled}
+          onClick={() => openMedia("video")}
+        >
+          <Video />
+        </Button>
         <span className="mx-1 h-5 border-l" />
         <Button
           type="button"
@@ -322,6 +392,21 @@ export default function RichTextEditor({
         Markdown shortcuts supported &middot; Ctrl/Cmd+B bold &middot;
         Ctrl/Cmd+I italic &middot; Ctrl/Cmd+Z undo
       </div>
+      <MediaPickerDialog
+        key={`library-${mediaKind}`}
+        kind={mediaKind}
+        open={mediaDialog === "library"}
+        onClose={() => setMediaDialog(null)}
+        onUploadNew={() => setMediaDialog("upload")}
+        onSelected={insertMedia}
+      />
+      <MediaUploadDialog
+        key={`upload-${mediaKind}`}
+        kind={mediaKind}
+        open={mediaDialog === "upload"}
+        onClose={() => setMediaDialog(null)}
+        onUploaded={insertMedia}
+      />
       <Dialog open={linkOpen} onOpenChange={setLinkOpen}>
         <DialogContent>
           <DialogHeader>
