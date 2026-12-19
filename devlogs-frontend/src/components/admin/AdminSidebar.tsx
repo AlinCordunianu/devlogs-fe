@@ -2,7 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { FileText, LayoutDashboard, Users, ArrowUpRight } from "lucide-react";
+import {
+  FileText,
+  Image as ImageIcon,
+  LayoutDashboard,
+  Users,
+  ArrowUpRight,
+} from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { cn } from "@/lib/utils";
 import { BrandLogo } from "@/components/BrandLogo";
@@ -10,6 +16,7 @@ import { BrandLogo } from "@/components/BrandLogo";
 const links = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard },
   { href: "/admin/posts", label: "Posts", icon: FileText },
+  { href: "/admin/media", label: "Media", icon: ImageIcon },
   { href: "/admin/users", label: "Users", icon: Users },
 ];
 
